@@ -137,7 +137,7 @@ try:
             
             ### Call gsstandard
             assert Path(f"stxeqxbrg{std0}.fits").exists()
-            hdr = fits.getheader(f"stxeqxbrg{std0}.fits", ext=0)
+            # hdr = fits.getheader(f"stxeqxbrg{std0}.fits", ext=0)
             root_name = (
                 f"{cfg['starname']}_"
                 f"{dir_wav}_"
@@ -156,7 +156,7 @@ try:
                 outflux,
                 sensfunc,
                 starname=cfg['starname'],
-                observatory=hdr['TELESCOP'],
+                observatory=cfg['obs_site'],
                 caldir=cfg['stardir']+"/",
                 extinction=cfg['extinction'],
                 fl_inter='yes',
