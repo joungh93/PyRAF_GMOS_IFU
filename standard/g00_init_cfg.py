@@ -4,6 +4,7 @@ import glob, os
 from pathlib import Path
 from astropy.io import fits
 import pandas as pd
+import shutil
 import subprocess, json
 
 
@@ -313,6 +314,33 @@ GMOS-S: 'onedstds$ctioextinct.dat'
 # Save configuration
 # ==============================
 
+# ----- Input DS9 path ----- #
+ds9_path = shutil.which("ds9")
+if ds9_path is None:
+    candidates = [
+        "/usr/bin/ds9",
+        "/usr/local/bin/ds9",
+        str(Path.home() / "bin/ds9"),
+        str(Path.home() / "Downloads/ds9"),
+    ]
+
+    ds9_path = next(
+        (p for p in candidates
+         if Path(p).is_file() and os.access(p, os.X_OK)),
+        None,
+    )
+
+print(f"Testing the DS9 path: {ds9_path}")
+    
+try:
+    subprocess.Popen([ds9_path])
+    
+except:
+    raise FileNotFoundError(
+        "DS9 executable not found. "
+        "Set cfg['ds9_path'] manually."
+    )
+
 # If needed, please revise the following configurations manually!
 config = {
     "dir_iraf": str(dir_iraf)+"/",
@@ -320,6 +348,7 @@ config = {
     "caldir": str(caldir)+"/",
     "dir_db": str(dir_db)+"/",
     "dir_bias": str(dir_bias)+"/",
+    "ds9_path": str(ds9_path),
 
     "dir_wav": dir_wav,
     "dict_frame": dict_frame,
