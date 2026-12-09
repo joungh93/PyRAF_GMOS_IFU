@@ -124,13 +124,13 @@ lst_flat = "std_flat.lis"
 # ==============================
 
 # Reading the information
-dict_frame = {}
-for d in dir_wav:
-    os.chdir(d)
-    dict_frame[d] = []
-    for dir_frame in sorted(glob.glob("*")):
-        dict_frame[d].append(dir_frame)
-    os.chdir(current_dir)
+dict_frame = {
+    d: sorted(
+        p.name for p in (current_dir / d).iterdir()
+        if p.is_dir()
+    )
+    for d in dir_wav
+}
 
 dfb = pd.read_csv(dir_bias / "master_bias_map.txt", sep="|")
 
