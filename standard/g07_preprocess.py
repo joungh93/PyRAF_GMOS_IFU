@@ -167,6 +167,9 @@ try:
                     f"GFSCATSUB output missing: {brg_file}"
                 )
 
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
+
 finally:
     os.chdir(current_dir)
     print(f"Returned to: {current_dir}")
