@@ -125,6 +125,8 @@ try:
                 coordlis='gmos$data/GCALcuar.dat',
             )            
 
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
 
 finally:
     os.chdir(current_dir)
