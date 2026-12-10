@@ -581,10 +581,16 @@ try:
             # iraf.sleep(5.0)
             iraf.gfdisplay(flat0+"_resp", 1, version=vkw)
 
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
+
 finally:
     os.chdir(current_dir)
     print(f"Returned to: {current_dir}")
 
+
+# ----- Printing the running time ----- #
+print(f"--- {time.time() - start_time:.2f} seconds ---")
 
 # ----- Printing the running time ----- #
 print(f"--- {time.time() - start_time:.2f} seconds ---")
