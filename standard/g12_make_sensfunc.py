@@ -181,6 +181,8 @@ try:
                            'eqxbrg@', 'xeqxbrg@', 'txeqxbrg@']:
                 safe_imdelete(prefix+cfg['lst_std'])
 
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
 
 finally:
     os.chdir(current_dir)
