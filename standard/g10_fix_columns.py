@@ -210,7 +210,9 @@ try:
             )
             subprocess.Popen(cmd)
 
-            
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
+
 finally:
     os.chdir(current_dir)
     print(f"Returned to: {current_dir}")
@@ -218,4 +220,3 @@ finally:
 
 # ----- Printing the running time ----- #
 print(f"--- {time.time() - start_time:.2f} seconds ---")
-
