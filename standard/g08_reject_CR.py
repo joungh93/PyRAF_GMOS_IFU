@@ -102,6 +102,8 @@ try:
                 fl_vardq='yes',
             )
 
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
 
 finally:
     os.chdir(current_dir)
