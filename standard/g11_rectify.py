@@ -141,8 +141,10 @@ try:
                 + shlex.split(" -scalemode zscale -scale lock yes -frame lock image ")
             )
             subprocess.Popen(cmd)
-            
-            
+
+            os.chdir(current_dir)
+            # iraf.chdir(current_dir)
+
 finally:
     os.chdir(current_dir)
     print(f"Returned to: {current_dir}")
