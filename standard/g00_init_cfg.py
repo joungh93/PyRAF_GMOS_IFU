@@ -175,6 +175,17 @@ Observing site
 '''
 assert len(obs_site) > 0
 
+detector = str(header_ref.get("DETECTOR", "")).strip()
+instrument = str(header_ref.get("INSTRUME", "")).strip()
+
+assert len(detector) > 0
+assert len(instrument) > 0
+
+flag_qecorr = not (
+    instrument.upper() == "GMOS-N"
+    and "e2v dd" in detector.lower()
+)
+
 
 # ==============================
 # Mask Definition File (MDF) configuration
@@ -380,6 +391,8 @@ config = {
     "starname": starname,
     "stardir": stardir,
     "extinction": str(extinction),
+    "detector": detector,
+    "fl_qecorr": flag_qecorr,
 }
 
 with open("config.json", "w") as f:
