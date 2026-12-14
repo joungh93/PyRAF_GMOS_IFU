@@ -572,8 +572,16 @@ try:
             if (cfg['nslit'] == 2):
                 vkw = '*'
             # os.system('ds9 &')
-            display_interactive_ds9(niters=30, ds9_path=cfg['ds9_path'])
-            iraf.gfdisplay('eqbrg'+flat0, 1, version=vkw)
+            # display_interactive_ds9(niters=30, ds9_path=cfg['ds9_path'])
+            # iraf.gfdisplay('eqbrg'+flat0, 1, version=vkw)
+            try:
+                display_interactive_ds9(niters=30, ds9_path=cfg["ds9_path"])
+                iraf.gfdisplay("eqbrg"+flat0, 1, version=vkw)
+
+            except Exception as exc:
+                print(f"WARNING: GFDISPLAY failed: {flat0}")
+                print(exc)
+                print("Continuing without interactive display.")
             '''
             Press <spacebar> on a fiber to see the spectrum.
             Type "q" to quit.
