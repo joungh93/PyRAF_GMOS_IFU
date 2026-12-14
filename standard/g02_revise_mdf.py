@@ -196,28 +196,29 @@ def write_aperture_database(dbfile, preamble, entries):
     """
 
     dbfile = Path(dbfile)
+
     backup = dbfile.with_name(dbfile.name + "_old")
+
     if not backup.exists():
         shutil.copy2(dbfile, backup)
 
-    with open(str(dbfile)+"_new", "w") as f:
-        for idx in range(len(entries)):
-            _preamble = preamble[idx]
-            _entry = entries[idx]
-            
-            if _entry["deleted"]:
-                continue
-            
-            _block = replace_aperture_id(
-                _entry["lines"],
-                _entry["id"],
-            )
-            
-            f.writelines(_preamble + "".join(_block))
+    new_dbfile = Path(str(dbfile) + "_new")
 
-    print(
-        f"Updated aperture database: {dbfile}_new"
-    )
+    with open(new_dbfile, "w") as f:
+        f.writelines(preamble)
+
+        for entry in entries:
+            if entry["deleted"]:
+                continue
+
+            block = replace_aperture_id(
+                entry["lines"],
+                entry["id"],
+            )
+
+            f.writelines(block)
+
+    print(f"Updated aperture database: {new_dbfile}")
 
 
 def update_db_titles(dbfile, mdf_file):
@@ -593,6 +594,55 @@ def validate_entries(
     return ids
 
 
+def transfer_aperture_edits(previous_entries, current_entries, valid_ids):
+    """
+    Transfer aperture IDs and deletion flags from the previous flat.
+
+    The current flat's center positions and trace information
+    are preserved.
+
+    Transfer is allowed only when aperture positions can be
+    matched reliably by their spatial order.
+    """
+
+    if len(previous_entries) != len(current_entries):
+        return False, current_entries, "Different aperture counts"
+
+    prev_centers = np.array(
+        [e["center"] for e in previous_entries]
+    )
+    curr_centers = np.array(
+        [e["center"] for e in current_entries]
+    )
+
+    # Allow a global spatial offset between flat frames.
+    offset = np.median(curr_centers - prev_centers)
+    residuals = curr_centers - prev_centers - offset
+
+    pitch = np.median(np.diff(curr_centers))
+    tolerance = 0.35 * pitch
+
+    if (
+        not np.isfinite(tolerance)
+        or tolerance <= 0
+        or np.any(np.abs(residuals) > tolerance)
+    ):
+        return False, current_entries, "Uncertain aperture alignment"
+
+    updated = deepcopy(current_entries)
+
+    for prev, curr in zip(previous_entries, updated):
+        curr["id"] = prev["id"]
+        curr["deleted"] = prev["deleted"]
+
+    try:
+        validate_entries(updated, valid_ids)
+    except ValueError as exc:
+        return False, current_entries, str(exc)
+
+    return True, updated, "Transferred successfully"
+    
+    
 # ============================================================
 # Matplotlib aperture editor
 # ============================================================
@@ -906,6 +956,11 @@ class ApertureEditor:
             self.onscroll,
         )
 
+        self.fig.canvas.mpl_connect(
+            "key_press_event",
+            self.onkey,
+        )
+
         self.ax.callbacks.connect(
             "xlim_changed",
             self.update_number_labels,
@@ -989,6 +1044,39 @@ class ApertureEditor:
         self.box_id.set_val(
             str(entry["id"])
         )
+
+        self.set_status(
+            f"Selected: original={entry['original_id']}  "
+            f"current={entry['id']}  "
+            f"center={entry['center']:.2f}  "
+            f"deleted={entry['deleted']}"
+        )
+
+        self.redraw()
+
+
+    def onkey(self, event):
+        """Select adjacent aperture using left/right arrow keys."""
+
+        if self.selected is None:
+            return
+
+        if event.key == "f":    # right
+            step = 1
+        elif event.key == "a":    # left
+            step = -1
+        else:
+            return
+
+        new_idx = self.selected + step
+
+        if not (0 <= new_idx < len(self.entries)):
+            return
+
+        self.selected = new_idx
+        entry = self.entries[new_idx]
+
+        self.box_id.set_val(str(entry["id"]))
 
         self.set_status(
             f"Selected: original={entry['original_id']}  "
