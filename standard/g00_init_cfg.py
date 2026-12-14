@@ -219,6 +219,7 @@ mdf_bundle_size = 50
 # in the diagnostic plot.
 # This does NOT automatically reject any fiber.
 mdf_gap_factor = 1.6
+mdf_gap_tolerance = 0.5
 
 # User-selected additional missing fibers
 mdf_missing_file = "mdf_missing_fibers.txt"
@@ -370,6 +371,7 @@ config = {
 
     "mdf_bundle_size": mdf_bundle_size,
     "mdf_gap_factor": mdf_gap_factor,
+    "mdf_gap_tolerance": mdf_gap_tolerance,
     "mdf_missing_file": mdf_missing_file,
     "mdf_review_log": mdf_review_log,
     "mdf_review_prefix": mdf_review_prefix,
