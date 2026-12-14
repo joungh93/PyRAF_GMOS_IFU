@@ -105,6 +105,46 @@ def robust_limits(data, symmetric=False):
     return float(lo), float(hi)
 
 
+def display_interactive_ds9(niters=30, ds9_path=None):
+
+    # Check if DS9 is already running.
+    result = subprocess.run(
+        ["xpaaccess", "ds9"],
+        capture_output=True,
+        text=True,
+        timeout=2,
+    )
+
+    if result.stdout.strip() == "yes":
+        print("Reusing existing DS9.")
+        return
+
+    # Launch DS9 only if necessary.
+    subprocess.Popen([ds9_path])
+
+    for i in range(int(niters)):
+
+        try:
+            result = subprocess.run(
+                ["xpaaccess", "ds9"],
+                capture_output=True,
+                text=True,
+                timeout=1,
+            )
+
+            if result.stdout.strip() == "yes":
+                time.sleep(2.0)
+                print("DS9 is ready.")
+                return
+
+        except subprocess.TimeoutExpired:
+            pass
+
+        time.sleep(1.0)
+
+    raise RuntimeError("DS9 did not become ready.")
+    
+    
 class ScatteredLightEditor:
 
     def __init__(self, rg_file, brg_file, mask_file,
@@ -532,30 +572,7 @@ try:
             if (cfg['nslit'] == 2):
                 vkw = '*'
             # os.system('ds9 &')
-            ds9_path = shutil.which('ds9')
-            subprocess.Popen([ds9_path])
-
-            # Wait until DS9 is ready
-            for i in range(30):
-                try:
-                    result = subprocess.run(
-                        ['xpaget', 'ds9',],
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        timeout=1
-                    )
-
-                    if result.returncode == 0:
-                        break
-
-                except Exception:
-                    pass
-
-                time.sleep(1)
-
-            else:
-                raise RuntimeError("DS9 did not become ready within 30 seconds.")
-            # iraf.sleep(5.0)
+            display_interactive_ds9(niters=30, ds9_path=cfg['ds9_path'])
             iraf.gfdisplay('eqbrg'+flat0, 1, version=vkw)
             '''
             Press <spacebar> on a fiber to see the spectrum.
