@@ -127,26 +127,41 @@ try:
             arc0  = load_single_filename(cfg['lst_arc'])
             std0  = load_single_filename(cfg['lst_std'])
             bias0 = str(Path(cfg['caldir']) / dfb.loc[dfb['TARGET'] == frame, 'MASTER_BIAS'].values[0])
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
             
             response  = flat0+"_resp"
-            ref_flat0 = "eqbrg"+flat0
+            ref_flat0 = f"e{q_prefix}brg{flat0}"
+            
+            qe_sci  = f"{q_prefix}xbrg{std0}"
+            ext_sci = f"e{q_prefix}xbrg{std0}"
             
             # ----------------------------------------------------
             # QE correction and extraction of the science
             # ----------------------------------------------------
-            safe_imdelete("qxbrg"  + std0)
-            safe_imdelete("eqxbrg" + std0)
-            
-            iraf.gqecorr(
-                "xbrg"+std0,
-                refimage="erg"+arc0,
-                fl_correct='yes',
-                fl_vardq='yes',
-                verbose='yes',
-            )
-            
+
+            if cfg["fl_qecorr"]:
+                safe_imdelete(qe_sci)
+                iraf.gqecorr(
+                    "xbrg" + std0,
+                    refimage="erg" + arc0,
+                    fl_correct='yes',
+                    fl_vardq='yes',
+                    verbose='yes',
+                )
+                
+            else:
+                print("Skipping QE correction for this detector.")
+                
+            if not Path(f"{qe_sci}.fits").is_file():
+                raise RuntimeError(
+                    f"Extraction input missing: {qe_sci}.fits"
+                )
+       
+            # Extraction
+            safe_imdelete(ext_sci)
+
             iraf.gfextract(
-                "qxbrg"+std0,
+                qe_sci,
                 response=response,
                 recenter='no',
                 trace='no',
@@ -157,8 +172,10 @@ try:
                 exslits=cfg['eslit'],
             )
 
-            assert Path(f"qxbrg{std0}.fits").exists()
-            assert Path(f"eqxbrg{std0}.fits").exists()
+            if not Path(f"{ext_sci}.fits").is_file():
+                raise RuntimeError(
+                    f"GFEXTRACT failed: {ext_sci}.fits was not created."
+                )
 
             if (cfg['nslit'] == 1):
                 vkw = '1'
@@ -171,7 +188,7 @@ try:
 
             try:
                 display_interactive_ds9(niters=30, ds9_path=cfg["ds9_path"])
-                iraf.gfdisplay("eqxbrg" + std0, 1, version=vkw)
+                iraf.gfdisplay(ext_sci, 1, version=vkw)
 
             except Exception as exc:
                 print(f"WARNING: GFDISPLAY failed: {std0}")
@@ -186,22 +203,22 @@ try:
             # ---> making a directory for bad column masking region files
             # ("badcol/std{}_slit{}.reg", with DS9 saoimage format)
 
-            dt1, hd1 = fits.getdata('eqxbrg'+std0+'.fits', ext=2, header=True)
-            z1l, z1u = np.percentile(dt1, [15, 85])
+            dt1, hd1 = fits.getdata(f"{ext_sci}.fits", ext=2, header=True)
+            z1l, z1u = np.nanpercentile(dt1, [15, 85])
             # 2-slit mode
             if (cfg['nslit'] == 2):
-                dt2, hd2 = fits.getdata('eqxbrg'+std0+'.fits', ext=5, header=True)
-                z2l, z2u = np.percentile(dt2, [15, 85])
+                dt2, hd2 = fits.getdata(f"{ext_sci}.fits", ext=5, header=True)
+                z2l, z2u = np.nanpercentile(dt2, [15, 85])
 
             if (cfg['nslit'] == 1):
                 z1, z2 = z1l, z1u
-                ds9_frm = f" eqxbrg{std0}.fits[2] -multiframe"
+                ds9_frm = f" {ext_sci}.fits[2] -multiframe"
                 ds9_loc = " -scale lock yes -frame lock image"
                 ds9_scl = f" -scale limits {z1:.2f} {z2:.2f} "
                 
             if (cfg['nslit'] == 2):
                 z1, z2 = 0.5*(z1l+z2l), 0.5*(z1u+z2u)
-                ds9_frm = f" eqxbrg{std0}.fits[2] eqxbrg{std0}.fits[5] -multiframe"
+                ds9_frm = f" {ext_sci}.fits[2] {ext_sci}.fits[5] -multiframe"
                 ds9_loc = " -scale lock yes -frame lock image"
                 ds9_scl = f" -scale limits {z1:.2f} {z2:.2f} "
             
