@@ -108,17 +108,19 @@ try:
 
             std0  = load_single_filename(cfg['lst_std'])
             
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
+            
             # ----------------------------------------------------
             # Sensitivity function (after reducing standard star)
             # ----------------------------------------------------
             
             ### Sum the fibers
-            safe_imdelete("astxeqxbrg" + std0)
-            iraf.gfapsum('stxeqxbrg'+std0, combine='sum', fl_inter='no')
-            iraf.splot('astxeqxbrg'+std0+'[sci,1]')
+            safe_imdelete(f"astxe{q_prefix}xbrg" + std0)
+            iraf.gfapsum(f"stxe{q_prefix}xbrg"+std0, combine='sum', fl_inter='no')
+            iraf.splot(f"astxe{q_prefix}xbrg"+std0+'[sci,1]')
             
             ### Plot the sum spectra
-            spec_sum, hd = fits.getdata('astxeqxbrg'+std0+'.fits', ext=1, header=True)
+            spec_sum, hd = fits.getdata(f"astxe{q_prefix}xbrg"+std0+'.fits', ext=1, header=True)
             w = hd['CRVAL1'] + np.arange(len(spec_sum))*hd['CD1_1']
 
             fig, ax = plt.subplots(1, 1, figsize=(7,5))
@@ -136,7 +138,7 @@ try:
             plt.close()
             
             ### Call gsstandard
-            assert Path(f"stxeqxbrg{std0}.fits").exists()
+            assert Path(f"stxe{q_prefix}xbrg{std0}.fits").exists()
             # hdr = fits.getheader(f"stxeqxbrg{std0}.fits", ext=0)
             root_name = (
                 f"{cfg['starname']}_"
@@ -152,7 +154,7 @@ try:
             safe_imdelete(sensfunc)    # .fits file
             
             iraf.gsstandard(
-                'astxeqxbrg'+std0,
+                f"astxe{q_prefix}xbrg"+std0,
                 outflux,
                 sensfunc,
                 starname=cfg['starname'],
@@ -169,7 +171,7 @@ try:
             os.system("rm -rfv tmp*")
 
             # FLAT
-            for prefix in ['g@' ,'rg@', 'brg@' ,'qbrg@']:
+            for prefix in ['g@' ,'rg@', 'brg@' ,f"{q_prefix}brg@"]:
                 safe_imdelete(prefix+cfg['lst_flat'])
 
             # ARC
@@ -177,8 +179,8 @@ try:
                 safe_imdelete(prefix+cfg['lst_arc'])
 
             # SCI
-            for prefix in ['g@', 'rg@', 'brg@', 'xbrg@', 'qxbrg@',
-                           'eqxbrg@', 'xeqxbrg@', 'txeqxbrg@']:
+            for prefix in ['g@', 'rg@', 'brg@', 'xbrg@', f"{q_prefix}xbrg@",
+                           f"e{q_prefix}xbrg@", f"xe{q_prefix}xbrg@", f"txe{q_prefix}xbrg@"]:
                 safe_imdelete(prefix+cfg['lst_std'])
 
             os.chdir(current_dir)
