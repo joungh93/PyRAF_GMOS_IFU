@@ -591,6 +591,3 @@ finally:
 
 # ----- Printing the running time ----- #
 print(f"--- {time.time() - start_time:.2f} seconds ---")
-
-# ----- Printing the running time ----- #
-print(f"--- {time.time() - start_time:.2f} seconds ---")
