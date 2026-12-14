@@ -51,28 +51,42 @@ def safe_imdelete(name):
 
 def display_interactive_ds9(niters=30, ds9_path=None):
 
+    # Check if DS9 is already running.
+    result = subprocess.run(
+        ["xpaaccess", "ds9"],
+        capture_output=True,
+        text=True,
+        timeout=2,
+    )
+
+    if result.stdout.strip() == "yes":
+        print("Reusing existing DS9.")
+        return
+
+    # Launch DS9 only if necessary.
     subprocess.Popen([ds9_path])
 
-    # Wait until DS9 is ready
     for i in range(int(niters)):
+
         try:
             result = subprocess.run(
-                ['xpaget', 'ds9',],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                timeout=1
+                ["xpaaccess", "ds9"],
+                capture_output=True,
+                text=True,
+                timeout=1,
             )
 
-            if result.returncode == 0:
-                break
+            if result.stdout.strip() == "yes":
+                time.sleep(2.0)
+                print("DS9 is ready.")
+                return
 
-        except Exception:
+        except subprocess.TimeoutExpired:
             pass
 
-        time.sleep(1)
+        time.sleep(1.0)
 
-    else:
-        raise RuntimeError(f"DS9 did not become ready within {niters:.1f} seconds.")
+    raise RuntimeError("DS9 did not become ready.")
 
 
 # ==============================
@@ -152,8 +166,18 @@ try:
                 vkw = '*'
             # os.system('ds9 &')
             # iraf.sleep(5.0)
-            display_interactive_ds9(niters=30, ds9_path=cfg['ds9_path'])
-            iraf.gfdisplay('eqxbrg'+std0, 1, version=vkw)
+            # display_interactive_ds9(niters=30, ds9_path=cfg['ds9_path'])
+            # iraf.gfdisplay('eqxbrg'+std0, 1, version=vkw)
+
+            try:
+                display_interactive_ds9(niters=30, ds9_path=cfg["ds9_path"])
+                iraf.gfdisplay("eqxbrg" + std0, 1, version=vkw)
+
+            except Exception as exc:
+                print(f"WARNING: GFDISPLAY failed: {std0}")
+                print(exc)
+                print("Continuing without interactive display.")
+
 
             # ----------------------------------------------------
             # Displaying the extracted data for checking bad columns
