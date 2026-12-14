@@ -110,11 +110,13 @@ try:
                 )
 
             std0  = load_single_filename(cfg['lst_std'])
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
+            ext_sci = f"e{q_prefix}xbrg{std0}"
             
             # 2-slit mode
-            dt1, hd1 = fits.getdata('eqxbrg'+std0+'.fits', ext=2, header=True)
+            dt1, hd1 = fits.getdata(f"{ext_sci}.fits", ext=2, header=True)
             if (cfg['nslit'] == 2):
-                dt2, hd2 = fits.getdata('eqxbrg'+std0+'.fits', ext=5, header=True)
+                dt2, hd2 = fits.getdata(f"{ext_sci}.fits", ext=5, header=True)
 
             # ----------------------------------------------------
             # Reading masking coordinates
@@ -159,25 +161,25 @@ try:
                         os.system(com)
                 iraf.text2mask(fmsk, fmsk.strip('.txt')+'.pl', d.shape[1], d.shape[0])
             
-            safe_imdelete("xeqxbrg" + std0)
+            safe_imdelete(f"xe{q_prefix}xbrg" + std0)
             safe_imdelete("tmp@"    + cfg['lst_std'])
             safe_imdelete("tmpdq@"  + cfg['lst_std'])
 
             # ----------------------------------------------------
             # Masking bad columns with IRAF/fixpix
             # ----------------------------------------------------
-            iraf.copy('eqxbrg'+std0+'.fits', 'tmp'+std0+'.fits')
+            iraf.copy(f"{ext_sci}.fits", 'tmp'+std0+'.fits')
             for j in np.arange(cfg['nslit']):
                 iraf.proto.fixpix('tmp'+std0+'.fits[sci,{0:1d}]'.format(j+1),
                                   'mskbadcol_'+std0+'_{0:1d}.pl'.format(j+1),
                                   linterp='1,2,3,4')
-            iraf.copy('tmp'+std0+'.fits', 'xeqxbrg'+std0+'.fits')
+            iraf.copy('tmp'+std0+'.fits', f"xe{q_prefix}xbrg"+std0+'.fits')
             for j in np.arange(cfg['nslit']):
                 iraf.imarith('mskbadcol_'+std0+'_{0:1d}.pl'.format(j+1), '+',
-                             'xeqxbrg'+std0+'.fits[dq,{0:1d}]'.format(j+1),
+                             f"xe{q_prefix}xbrg"+std0+'.fits[dq,{0:1d}]'.format(j+1),
                              'tmpdq'+std0+'.fits[dq,{0:1d}]'.format(j+1))
                 iraf.imcopy('tmpdq'+std0+'.fits[dq,{0:1d}][*,*]'.format(j+1),
-                            'xeqxbrg'+std0+'.fits[dq,{0:1d}][*,*]'.format(j+1))
+                            f"xe{q_prefix}xbrg"+std0+'.fits[dq,{0:1d}][*,*]'.format(j+1))
                 iraf.proto.fixpix('tmp'+std0+'.fits[sci,{0:1d}]'.format(j+1),
                                   'mskbadcol_'+std0+'_{0:1d}.pl'.format(j+1),
                                   linterp='1,2,3,4')    
@@ -192,13 +194,13 @@ try:
 
             if (cfg['nslit'] == 1):
                 z1, z2 = z1l, z1u
-                ds9_frm = f" xeqxbrg{std0}.fits[2] -multiframe"
+                ds9_frm = f" xe{q_prefix}xbrg{std0}.fits[2] -multiframe"
                 ds9_loc = " -scale lock yes -frame lock image"
                 ds9_scl = f" -scale limits {z1:.2f} {z2:.2f} "
                 
             if (cfg['nslit'] == 2):
                 z1, z2 = 0.5*(z1l+z2l), 0.5*(z1u+z2u)
-                ds9_frm = f" xeqxbrg{std0}.fits[2] xeqxbrg{std0}.fits[5] -multiframe"
+                ds9_frm = f" xe{q_prefix}xbrg{std0}.fits[2] xe{q_prefix}xbrg{std0}.fits[5] -multiframe"
                 ds9_loc = " -scale lock yes -frame lock image"
                 ds9_scl = f" -scale limits {z1:.2f} {z2:.2f} "
             
