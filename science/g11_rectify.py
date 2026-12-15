@@ -110,15 +110,17 @@ try:
 
             arc0  = load_single_filename(cfg['lst_arc'])
             sci0  = load_single_filename(cfg['lst_sci'])
+            
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
 
             
             # ----------------------------------------------------
             # Rectify the spectra
             # ----------------------------------------------------
-            safe_imdelete("txeqxbrg" + sci0)
+            safe_imdelete(f"txe{q_prefix}xbrg" + sci0)
             
             iraf.gftransform(
-                "xeqxbrg"+sci0,
+                f"xe{q_prefix}xbrg"+sci0,
                 wavtraname="erg"+arc0,
                 fl_vardq='yes',
             )
@@ -126,10 +128,10 @@ try:
             # ----------------------------------------------------
             # Sky subtraction
             # ----------------------------------------------------
-            safe_imdelete("stxeqxbrg" + sci0)
+            safe_imdelete(f"stxe{q_prefix}xbrg" + sci0)
             
             iraf.gfskysub(
-                'txeqxbrg'+sci0,
+                f"txe{q_prefix}xbrg"+sci0,
                 fl_inter='no',
                 combine='median',
                 sepslits='yes',
@@ -137,7 +139,7 @@ try:
 
             cmd = (
                 [cfg['ds9_path']]
-                + shlex.split(f"txeqxbrg{sci0}.fits[2] stxeqxbrg{sci0}.fits[2] ")
+                + shlex.split(f"txe{q_prefix}xbrg{sci0}.fits[2] stxe{q_prefix}xbrg{sci0}.fits[2] ")
                 + shlex.split(" -scalemode zscale -scale lock yes -frame lock image ")
             )
             subprocess.Popen(cmd)
