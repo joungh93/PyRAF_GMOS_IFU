@@ -83,12 +83,14 @@ try:
             
             sci0  = load_single_filename(cfg['lst_sci'])
             
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
+            
             # ----------------------------------------------------
             # Flux calibration
             # ----------------------------------------------------            
-            safe_imdelete("cstxeqxbrg@" + cfg['lst_sci'])
+            safe_imdelete(f"cstxe{q_prefix}xbrg@" + cfg['lst_sci'])
 
-            iraf.gscalibrate('stxeqxbrg'+sci0, sfunction=cfg['sensfunc_map'][dir_wav][frame],
+            iraf.gscalibrate(f"stxe{q_prefix}xbrg{sci0}", sfunction=cfg['sensfunc_map'][dir_wav][frame],
                              obs=cfg['obs_site'], extinction=cfg['extinction'],
                              fl_ext='yes', fl_vardq='yes')        
 
