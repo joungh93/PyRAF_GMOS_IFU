@@ -376,7 +376,7 @@ iraf.unlearn('gswavelength')
 # ==============================
 # Input flat & arc (per frame)
 # ==============================
-qa_log = Path(current_dir) / "wavelength_review_required.txt"
+qa_log = Path(current_dir) / "solution_wavelength_review_required.txt"
 qa_log.write_text("")
 
 try:
@@ -403,6 +403,7 @@ try:
             safe_imdelete("g"   + arc0)
             safe_imdelete("rg"  + arc0)
             safe_imdelete("erg" + arc0)
+            safe_imdelete("qecorrerg" + arc0)
 
             iraf.gfreduce(
                 arc0,
