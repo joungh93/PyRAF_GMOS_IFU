@@ -382,8 +382,8 @@ final_science, final_variance, n_contributing = (
     combine_weighted(
         science_stack,
         variance_stack,
-        sigma=3.0,
-        maxiters=3,
+        sigma=5.0,
+        maxiters=1,
     )
 )
 
