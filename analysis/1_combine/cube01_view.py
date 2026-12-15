@@ -10,7 +10,7 @@ from astropy.io import fits
 # Run from analysis/1_combine/ (also works when called with an absolute path).
 workdir = Path(__file__).resolve().parent
 # workdir = Path.cwd().resolve().parent
-redux_dir = workdir.parent.parent / 'redux'
+redux_dir = workdir.parent.parent / 'science'
 print(workdir, redux_dir)
 
 with open(redux_dir / 'config.json') as f:
