@@ -29,7 +29,7 @@ BIAS_MARGINS = [3, 4, 5, 7, 10, 20]
 # ----- Directories ----- #
 dir_bias = Path('bias')
 dir_std  = Path('standard')
-dir_red  = Path('redux')
+dir_red  = Path('science')
 
 for di in [dir_bias, dir_std, dir_red]:
     di.mkdir(parents=True, exist_ok=True)
