@@ -405,7 +405,11 @@ try:
             flat0 = load_single_filename(cfg['lst_flat'])
             arc0  = load_single_filename(cfg['lst_arc'])
             # bias0 = str(Path(cfg['caldir']) / dfb.loc[dfb['TARGET'] == frame, 'MASTER_BIAS'].values[0])
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
 
+            qe_flat = f"{q_prefix}brg{flat0}"
+            ext_flat = f"e{q_prefix}brg{flat0}"
+            
             # ----------------------------------------------------
             # Reduce the lamp flat (Scattered-light subtraction + GUI inspection)
             # ----------------------------------------------------
@@ -452,7 +456,11 @@ try:
                     raise RuntimeError(
                         f"GFSCATSUB output missing: {brg_file}"
                     )
-
+                ##############################
+                else:
+                    break
+                ##############################
+                
                 # Open the fitting quality inspection GUI.
                 editor = ScatteredLightEditor(
                     rg_file=rg_file,
@@ -498,14 +506,19 @@ try:
             # ----------------------------------------------------
             # QE correction and extract
             # ----------------------------------------------------
-            safe_imdelete("qbrg"  + flat0)
-            safe_imdelete("eqbrg" + flat0)
+            # safe_imdelete("qbrg"  + flat0)
+            # safe_imdelete("eqbrg" + flat0)
+            if cfg["fl_qecorr"]:
+                safe_imdelete(qe_flat)
+            safe_imdelete(ext_flat)
+            
             iraf.gfreduce(
                 "brg"+flat0,
                 recenter='no',
                 reference="erg"+flat0,
                 fl_extract='yes',
-                fl_qecorr='yes',
+                # fl_qecorr='yes',
+                fl_qecorr='yes' if cfg["fl_qecorr"] else 'no',
                 qe_refim="erg"+arc0,
                 fl_addmdf='no',
                 fl_bias='no',
@@ -528,7 +541,7 @@ try:
             # ----------------------------------------------------
             safe_imdelete(flat0+"_resp")
             iraf.gfresponse(
-                "eqbrg"+flat0,
+                ext_flat,
                 outimage=flat0+'_resp',
                 sky='',
                 order=45,
