@@ -82,28 +82,30 @@ try:
                 )
             
             sci0  = load_single_filename(cfg['lst_sci'])
+            
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
 
             # Running gfcube
-            safe_imdelete('cstxeqxbrg'+sci0+'_3D')
-            iraf.gfcube('cstxeqxbrg'+sci0, outimage='cstxeqxbrg'+sci0+'_3D',
+            safe_imdelete(f"cstxe{q_prefix}xbrg{sci0}_3D")
+            iraf.gfcube(f"cstxe{q_prefix}xbrg{sci0}", outimage=f"cstxe{q_prefix}xbrg{sci0}_3D",
                         fl_atmdisp='yes', fl_var='yes', fl_dq='yes')
 
-            fits.open('cstxeqxbrg'+sci0+'_3D.fits').info()
+            fits.open(f"cstxe{q_prefix}xbrg{sci0}_3D.fits").info()
 
             # Temporary files
             os.system("rm -rfv tmp*")
 
-            ### FLAT
-            for prefix in ['g@' ,'rg@', 'brg@' ,'qbrg@']:
+            # FLAT
+            for prefix in ['g@' ,'rg@', 'brg@' ,f"{q_prefix}brg@"]:
                 safe_imdelete(prefix+cfg['lst_flat'])
 
-            ### ARC
+            # ARC
             for prefix in ['g@', 'rg@']:
                 safe_imdelete(prefix+cfg['lst_arc'])
 
             ### SCI
-            for prefix in ['g@', 'rg@', 'brg@', 'xbrg@', 'qxbrg@',
-                           'eqxbrg@', 'xeqxbrg@', 'txeqxbrg@']:
+            for prefix in ['g@', 'rg@', 'brg@', 'xbrg@', f"{q_prefix}xbrg@",
+                           f"e{q_prefix}xbrg@", f"xe{q_prefix}xbrg@", f"txe{q_prefix}xbrg@"]:
                 safe_imdelete(prefix+cfg['lst_sci'])
 
 
