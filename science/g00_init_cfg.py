@@ -342,6 +342,7 @@ config = {
 
     "mdf_bundle_size": std_cfg["mdf_bundle_size"],
     "mdf_gap_factor": std_cfg["mdf_gap_factor"],
+    "mdf_gap_tolerance": std_cfg["mdf_gap_tolerance"],
     "mdf_missing_file": std_cfg["mdf_missing_file"],
     "mdf_review_log": std_cfg["mdf_review_log"],
     "mdf_review_prefix": std_cfg["mdf_review_prefix"],
@@ -350,7 +351,8 @@ config = {
     "starname": std_cfg['starname'],
     "stardir": std_cfg['stardir'],
     "extinction": str(std_cfg['extinction']),
-
+    "detector": std_cfg['detector'],
+    "fl_qecorr": std_cfg['fl_qecorr'],
     "sensfunc_map": sensfunc_map,
 }
 
