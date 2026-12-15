@@ -88,20 +88,22 @@ try:
                 )
             
             sci0  = load_single_filename(cfg['lst_sci'])
+            
+            q_prefix = "q" if cfg["fl_qecorr"] else ""
 
             # Running rvidlines
-            hd0 = fits.getheader('stxeqxbrg'+sci0+'.fits', ext=0)    # Primary HDU
-            hd2 = fits.getheader('stxeqxbrg'+sci0+'.fits', ext=2)    # SCI HDU
+            hd0 = fits.getheader(f"stxe{q_prefix}xbrg{sci0}.fits", ext=0)    # Primary HDU
+            hd2 = fits.getheader(f"stxe{q_prefix}xbrg{sci0}.fits", ext=2)    # SCI HDU
 
             os.system('rm -rfv rvLog_'+sci0+'.txt')              
-            iraf.rvidlines('stxeqxbrg'+sci0+'.fits[SKY]', coordlist=cfg['dir_iraf']+'skylines.txt', ftype='emission',
+            iraf.rvidlines(f"stxe{q_prefix}xbrg{sci0}.fits[SKY]", coordlist=cfg['dir_iraf']+'skylines.txt', ftype='emission',
                            nsum=1, threshold=7.0, maxfeatures=13, fwidth=10.0,
                            cradius=10.0, minsep=5.0, autowrite='yes',
                            logfile='rvLog_'+sci0+'.txt')
 
             f = open('rvLog_'+sci0+'.txt','r')
             lines = f.readlines()
-            bool_Zobs = pd.Series(lines).str.startswith('stxeqxbrg'+sci0+'.fits[SKY]   1 : Zobs').values
+            bool_Zobs = pd.Series(lines).str.startswith(f"stxe{q_prefix}xbrg{sci0}.fits[SKY]   1 : Zobs").values
             line_Zobs = np.array(lines)[bool_Zobs][0]
             Zobs = float(line_Zobs.split('Zobs     =')[1].split(',')[0])
             f.close()
@@ -112,7 +114,7 @@ try:
             iraf.unlearn('hedit')
             iraf.hedit.update = 'yes'
             iraf.hedit.verify = 'no'
-            iraf.hedit('stxeqxbrg'+sci0+'.fits[SCI]', 'CRVAL1', nw_zero)
+            iraf.hedit(f"stxe{q_prefix}xbrg{sci0}.fits[SCI]", 'CRVAL1', nw_zero)
 
             os.chdir(current_dir)
             # iraf.chdir(current_dir)
