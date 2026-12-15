@@ -1490,104 +1490,199 @@ class ApertureEditor:
 
         active_sorted = sorted(
             active,
-            key=lambda e:
-            e["center"],
+            key=lambda e: e["center"],
         )
 
-        if len(
-            active_sorted
-        ) > 1:
+        pitch_text = "nan"
+        bundle_gap_text = "nan"
+
+        if len(active_sorted) > 1:
 
             centers = np.asarray(
-                [
-                    e["center"]
-                    for e in active_sorted
-                ]
+                [e["center"] for e in active_sorted],
+                dtype=float,
             )
 
-            spacing = np.diff(
-                centers
+            ids = np.asarray(
+                [e["id"] for e in active_sorted],
+                dtype=int,
             )
 
-            positive = spacing[
-                spacing > 0
-            ]
+            spacing = np.diff(centers)
 
-            median_pitch = np.median(
-                positive
+            # Currently assigned and missing fiber IDs.
+            assigned_ids = set(ids.tolist())
+            missing_ids = self.valid_ids - assigned_ids
+
+            # ------------------------------------------------
+            # 1. Estimate the typical fiber pitch
+            # ------------------------------------------------
+
+            positive = spacing[spacing > 0]
+
+            median_pitch = (
+                np.median(positive)
+                if len(positive) > 0 else np.nan
             )
 
-            gap_idx = np.where(
-                spacing
-                >
-                self.gap_factor
-                * median_pitch
-            )[0]
+            pitch_text = f"{median_pitch:.2f}"
 
-            for j in gap_idx:
+            # ------------------------------------------------
+            # 2. Find typical bundle gaps
+            # ------------------------------------------------
 
-                left = active_sorted[
-                    j
-                ]
+            if np.isfinite(median_pitch):
 
-                right = active_sorted[
-                    j + 1
-                ]
+                gap_idx = np.where(
+                    spacing > self.gap_factor * median_pitch
+                )[0]
 
-                xmid = (
-                    left["center"]
-                    + right["center"]
-                ) / 2.0
-
-                # Expected bundle boundary:
-                # 50|51, 100|101, ...
-                is_correct = (
-                    left["id"] % 50 == 0
-                    and
-                    right["id"]
-                    == left["id"] + 1
+                # Count bundle boundaries between adjacent IDs.
+                n_boundaries = (
+                    (ids[1:] - 1) // 50
+                    - (ids[:-1] - 1) // 50
                 )
 
-                color = (
-                    "tab:green"
-                    if is_correct
-                    else "tab:red"
+                # Estimate the normal bundle gap using
+                # consecutive IDs at correctly assigned boundaries.
+                normal_gap_mask = (
+                    (n_boundaries == 1)
+                    & (np.diff(ids) == 1)
+                    & (spacing > self.gap_factor * median_pitch)
                 )
 
-                self.ax.axvspan(
-                    left["center"],
-                    right["center"],
-                    alpha=0.08,
-                    color=color,
+                normal_gaps = spacing[normal_gap_mask]
+
+                typical_bundle_gap = (
+                    np.median(normal_gaps)
+                    if len(normal_gaps) >= 3
+                    else np.nan
                 )
 
-                self.ax.text(
-                    xmid,
-                    0.90,
-                    (
-                        f"{left['id']}"
-                        f" | "
-                        f"{right['id']}"
-                    ),
-                    transform=(
-                        self.ax
-                        .get_xaxis_transform()
-                    ),
-                    rotation=90,
-                    ha="center",
-                    va="top",
-                    fontsize=8,
-                    color=color,
-                    fontweight="bold",
+                bundle_gap_text = f"{typical_bundle_gap:.2f}"
+
+                # Tolerance in units of fiber pitch.
+                tolerance = (
+                    cfg.get("mdf_gap_tolerance", 0.5)
+                    * median_pitch
                 )
 
-            pitch_text = (
-                f"{median_pitch:.2f}"
-            )
+                # --------------------------------------------
+                # 3. Evaluate individual gaps
+                # --------------------------------------------
 
-        else:
+                for j in gap_idx:
 
-            pitch_text = "nan"
+                    left = active_sorted[j]
+                    right = active_sorted[j + 1]
+
+                    left_id = int(left["id"])
+                    right_id = int(right["id"])
+
+                    observed_gap = spacing[j]
+
+                    xmid = (
+                        left["center"] + right["center"]
+                    ) / 2.0
+
+                    skipped_ids = set(
+                        range(left_id + 1, right_id)
+                    )
+
+                    n_missing = len(skipped_ids)
+
+                    # Check whether skipped IDs are really absent
+                    # from the current active assignment.
+                    valid_missing = skipped_ids.issubset(
+                        missing_ids
+                    )
+
+                    expected_gap = np.nan
+                    color = "tab:red"
+
+                    if right_id <= left_id:
+
+                        # Invalid fiber ordering.
+                        color = "tab:red"
+
+                    elif not valid_missing:
+
+                        # Skipped IDs are assigned elsewhere.
+                        color = "tab:red"
+
+                    elif n_boundaries[j] == 1:
+
+                        # Bundle gap, allowing missing fibers.
+                        expected_gap = (
+                            typical_bundle_gap
+                            + n_missing * median_pitch
+                        )
+
+                        if not np.isfinite(expected_gap):
+
+                            color = "tab:orange"
+
+                        elif abs(
+                            observed_gap - expected_gap
+                        ) <= tolerance:
+
+                            color = "tab:green"
+
+                        else:
+
+                            color = "tab:orange"
+
+                    elif n_boundaries[j] == 0 and n_missing > 0:
+
+                        # Missing fibers within a bundle.
+                        expected_gap = (
+                            n_missing + 1
+                        ) * median_pitch
+
+                        if abs(
+                            observed_gap - expected_gap
+                        ) <= tolerance:
+
+                            color = "tab:green"
+
+                        else:
+
+                            color = "tab:orange"
+
+                    # ----------------------------------------
+                    # 4. Display the gap
+                    # ----------------------------------------
+
+                    self.ax.axvspan(
+                        left["center"],
+                        right["center"],
+                        alpha=0.08,
+                        color=color,
+                    )
+                    
+                    label = f"{left_id} | {right_id}"
+
+                    if n_missing > 0:
+                        label += f" ({n_missing} missing)"
+
+                    label += f"\nGap: {observed_gap:.2f} pix"
+
+                    # if np.isfinite(expected_gap):
+                        # label += f"\nExpected: {expected_gap:.2f} pix"
+                        # label += f"\nDiff: {observed_gap - expected_gap:+.2f} pix"                    
+
+                    self.ax.text(
+                        xmid,
+                        0.90,
+                        label,
+                        transform=self.ax.get_xaxis_transform(),
+                        rotation=90,
+                        ha="center",
+                        va="top",
+                        fontsize=8,
+                        color=color,
+                        fontweight="bold",
+                    )
 
         self.ax.set_xlabel(
             "Cross-dispersion position [pixel]"
@@ -1600,9 +1695,12 @@ class ApertureEditor:
         self.ax.set_title(
             f"{self.dbfile.name}   |   "
             f"active={len(active)}   |   "
-            f"median pitch={pitch_text} pix\n"
-            "Bundle gaps should read "
-            "50|51, 100|101, 150|151, ..."
+            f"median pitch={pitch_text} pix   |   "
+            f"bundle gap={bundle_gap_text} pix\n"
+            f"Tolerance = {cfg.get('mdf_gap_tolerance', 0.5):.2f} × pitch   |   "
+            "Green: consistent   |   "
+            "Orange: uncertain   |   "
+            "Red: inconsistent"
         )
 
         self.ax.grid(
@@ -1746,9 +1844,9 @@ review_log.write_text("")
 
 science_mdf_dir = current_dir / "science_mdf"
 science_mdf_dir.mkdir(exist_ok=True)
-
+    
 try:
-    for dir_wav in cfg["dir_wav"]:
+    for dir_wav in cfg['dir_wav']:
 
         frames = cfg["dict_frame"][dir_wav]
 
@@ -1830,7 +1928,7 @@ try:
                 "Current science MDF missing fibers:",
                 sorted(original_missing),
             )
-
+            
             # ----------------------------------------------------
             # Load all slit aperture databases first
             # ----------------------------------------------------
@@ -1847,7 +1945,7 @@ try:
                 preamble, entries = read_aperture_database(dbfile)
 
                 print(f"Slit {slit}: {len(entries)} detected apertures")
-
+                
                 # ------------------------------------------------
                 # Transfer previous frame's aperture assignment
                 # ------------------------------------------------
@@ -1863,8 +1961,8 @@ try:
                     print(
                         f"Transfer from {previous_frame}, slit {slit}: "
                         f"{message}"
-                    )
-
+                    )                
+                
                 # ------------------------------------------------
                 # Manual verification for EVERY frame
                 # ------------------------------------------------
@@ -1895,7 +1993,7 @@ try:
 
             if frame_aborted:
                 os.chdir(current_dir)
-                continue
+                continue               
 
             # ----------------------------------------------------
             # Validate ALL slits before writing anything
