@@ -1,6 +1,7 @@
 # From Osterbrock, 1996 (entered manually from the plots), ignoring
 # lines close together -- JT
 #
+5577.338  [OI]
 5889.953  NaD2
 5895.923  NaD1
 5932.862  OH 8-2 P1 (3.5)
@@ -10,6 +11,7 @@
 6498.729  OH 6-1 Q1 (1.5)
 6533.044  OH 6-1 P1 (2.5)
 6553.617  OH 6-1 P1 (3.5)
+6363.776  [OI]
 6863.955  OH 7-2 Q1 (1.5)
 6900.833  OH 7-2 P1 (2.5)
 6912.623  OH 7-2 P2 (2.5)
